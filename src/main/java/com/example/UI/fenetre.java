@@ -90,9 +90,11 @@ public class fenetre extends JFrame {
 
                 BatiementDAO dao = new BatiementDAO();
                 dao.ajouterBatiment(b);
+                // ze mikitika web de tsy maintsy execute ao am le thread JAVAFx
                 Platform.runLater(() -> {
-                    moteur.executeScript("supprimerTemp();"); // enlève le marqueur temporaire
-                    ajouterMarqueur(b); // ajoute le marqueur définitif
+                    // miantso anlay fonction ao JS manala anle marqueur
+                    moteur.executeScript("supprimerTemp();"); // mamafa anle marqueur temporaire
+                    ajouterMarqueur(b); // manisy anle marqueur définitif
                 });
 
                 form.setVisible(false);
