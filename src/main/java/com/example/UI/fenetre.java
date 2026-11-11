@@ -1,0 +1,134 @@
+package com.example.UI;
+
+import java.awt.BorderLayout;
+import java.awt.event.ActionListener;
+import java.net.URL;
+import java.util.Vector;
+
+import javax.swing.JFrame;
+import javax.swing.SwingUtilities;
+
+import com.example.DAO.BatiementDAO;
+import com.example.Object.Batiment;
+import com.example.Utils.Pont;
+
+import javafx.application.Platform;
+import javafx.concurrent.Worker;
+import javafx.embed.swing.JFXPanel;
+import javafx.event.ActionEvent;
+import javafx.scene.Scene;
+import javafx.scene.web.WebEngine;
+import javafx.scene.web.WebView;
+import netscape.javascript.JSObject;
+
+public class fenetre extends JFrame {
+    private final formulaire form = new formulaire();
+
+    private WebEngine moteur;
+
+    private void ajouterMarqueur(Batiment b1) {
+        // mi afficher anle information rehetra     
+        String info = "<b>Lot :</b> " + b1.getLot()
+                + "<br><b>Surface bâtie :</b> " + b1.getSurfaceBatie() + " m²"
+                + "<br><b>Étages :</b> " + b1.getNombreEtage()
+                + "<br><b>Type :</b> " + b1.getType_construction()
+                + "<br><b>Hetra :</b> " + b1.getHetra() + " Ar";
+                // lasa entre apostrophe le texte sur java scripe donc \ lasa \\ de ' lasa \' 
+        info = info.replace("\\", "\\\\").replace("'", "\\'").replace("\n", " ");
+        // micree anle marqueur si manisy anazy eo am carte ary atao sous forme infobulle
+        moteur.executeScript("L.marker([" + b1.getLatitude() + ", " + b1.getLongitude() + "])"
+                + ".addTo(carte).bindTooltip('" + info + "');");
+
+    }
+
+   
+    private final Pont pont = new Pont(form,this);
+
+    public fenetre() {
+
+
+
+        // maka anle Carte.html
+        setLayout(new java.awt.GridLayout(2, 8, 5, 5));
+        URL adresse = fenetre.class.getResource("/Carte.html");
+
+        // transformena sous forme chemin ilay carte
+        String cheminAdresse = adresse.toExternalForm();
+        setTitle("Hetra - Carte");
+        setSize(900, 650);
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        // composant qui contient le navigateur
+        JFXPanel panneau = new JFXPanel();
+        setLayout(new BorderLayout());
+        add(panneau, BorderLayout.CENTER);
+        add(form, BorderLayout.NORTH);
+        setVisible(true);
+
+        form.getAnnuler().addActionListener(new ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent arg0) {
+                form.setVisible(false);
+                form.vider();
+                Platform.runLater(() -> moteur.executeScript("supprimerTemp();"));
+            }
+        });
+        form.getAjouter().addActionListener(new ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent arg0) {
+                String lot = form.getLot().getText();
+                int etage = Integer.parseInt(form.getEtage().getText());
+                int surfaceBatie = Integer.parseInt(form.getSurfaceBatie().getText());
+                String type_construction = (String) form.getType_construction().getSelectedItem();
+                double latitude = Double.parseDouble(form.getLatitude().getText());
+                double longitude = Double.parseDouble(form.getLongitude().getText());
+
+                Batiment b = new Batiment();
+                b.setLot(lot);
+                b.setNombreEtage(etage);
+                b.setSurfaceBatie(surfaceBatie);
+                b.setType_construction(type_construction);
+                b.setLatitude(latitude);
+                b.setLongitude(longitude);
+
+                BatiementDAO dao = new BatiementDAO();
+                dao.ajouterBatiment(b);
+                Platform.runLater(() -> {
+                    moteur.executeScript("supprimerTemp();"); // enlève le marqueur temporaire
+                    ajouterMarqueur(b); // ajoute le marqueur définitif
+                });
+
+                form.setVisible(false);
+                form.vider();
+            }
+        });
+
+        // manao anle navigateut ao amle panneau
+        Platform.runLater(() -> {
+            // micree anle navigateur
+            WebView vueWeb = new WebView();
+            moteur = vueWeb.getEngine();
+            // maka anle 'engine' pour charger le page zany oe carte.html le chemin misy
+            // anle izy
+            vueWeb.getEngine().load(cheminAdresse);
+            // manohy anle chargement anle page web 
+            moteur.getLoadWorker().stateProperty().addListener((observable, ancien, nouveau) -> {
+                // raha chargé le page
+                if (nouveau == Worker.State.SUCCEEDED) {
+                    // maka anle objet java scripe fa ataony sous forme java
+                    JSObject window = (JSObject) moteur.executeScript("window");
+                    // micree window.java mipointé any am pont
+                    window.setMember("javaApp", pont);
+                    // moteur.executeScript("L.marker(["+lat+" , " +lg+"]).addTo(carte);");
+                    BatiementDAO b = new BatiementDAO();
+                    Vector v = b.getAllBatiment();
+                    for (int i = 0; i < v.size(); i++) {
+                        ajouterMarqueur((Batiment) v.get(i));
+                    }
+                }
+            });
+            // demarre la chargement de xarte.html 
+            moteur.load(cheminAdresse);
+            // manao anle navigateur ao anaty Scene ao amle swing
+            panneau.setScene(new Scene(vueWeb));
+        });
+    }
+
+}

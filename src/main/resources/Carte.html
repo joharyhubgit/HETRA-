@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Ma carte</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        html,
+        body,
+        #carte {
+            height: 100%;
+            margin: 0;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="carte"></div>
+
+    <script>
+        var carte = L.map('carte').setView([-18.9100, 47.5255], 12);
+
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(carte);
+        var marqueurTemp = null;
+        function supprimerTemp() {
+            if (marqueurTemp) { carte.removeLayer(marqueurTemp); marqueurTemp = null; }
+        }
+        carte.on('click', function (e) {
+            supprimerTemp();
+            marqueurTemp = L.marker(e.latlng).addTo(carte);
+            if (window.javaApp) {
+                javaApp.carteCliquee(e.latlng.lat, e.latlng.lng);
+            }
+        })
+    </script>
+</body>
+
+</html>
