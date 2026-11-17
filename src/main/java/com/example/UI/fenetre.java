@@ -13,9 +13,11 @@ import com.example.UI.etageDialog;
 import com.example.DAO.BatiementDAO;
 import com.example.DAO.CommuneDAO;
 import com.example.DAO.EtageDAO;
+import com.example.DAO.QuartierDAO;
 import com.example.DAO.TarifDAO;
 import com.example.Object.Batiment;
 import com.example.Object.Commune;
+import com.example.Object.Quartier;
 import com.example.Utils.CalculHetra;
 import com.example.Utils.Pont;
 
@@ -49,6 +51,24 @@ public class fenetre extends JFrame {
         moteur.executeScript("L.marker([" + b1.getLatitude() + ", " + b1.getLongitude() + "])"
                 + ".addTo(carte).bindTooltip('" + info + "');");
 
+    }
+
+    private void ajouterQuartier(Quartier q){
+        if(q.getPoints().size() < 3){
+            return;
+        }
+
+        String points = "";
+        for (int i = 0; i < q.getPoints().size(); i++) {
+            double[] point = ((double[])q.getPoints().get(i));
+            if(i > 0){
+                points = points + ",";
+            }
+            points = points + "[" + point[0] + "," + point[1] + "]";
+        }
+        String nom = q.getNom().replace("\\", "\\\\").replace("'", "\\'");
+        moteur.executeScript("L.polygon([" + points + "], {color: 'red', fillOpacity: 0.3})"
+                + ".addTo(carte).bindTooltip('" + nom + "');");
     }
 
     private final Pont pont = new Pont(form, this);
@@ -148,6 +168,11 @@ public class fenetre extends JFrame {
                     Vector v = b.getAllBatiment();
                     for (int i = 0; i < v.size(); i++) {
                         ajouterMarqueur((Batiment) v.get(i));
+                    }
+
+                    Vector quartiers = new QuartierDAO().getAllPoygone();
+                    for (int i = 0; i < quartiers.size(); i++) {
+                        ajouterQuartier((Quartier) quartiers.get(i));
                     }
                 }
             });
