@@ -8,74 +8,21 @@ public class Batiment {
     private int nombreEtage;
     private String type_construction;
     private int hetra;
+    private int id_commune;
+
+    public int getId_commune() {
+        return id_commune;
+    }
+
+    public void setId_commune(int id_commune) {
+        this.id_commune = id_commune;
+    }
 
     public void setHetra(int hetra) {
         this.hetra = hetra;
     }
 
     public int getHetra() {
-        int hetra = 0;
-        if (surfaceBatie > 20 && surfaceBatie < 30) {
-            hetra = 1000 * this.getSurfaceBatie();
-            if (nombreEtage > 0) {
-                int hetraetage = 0;
-                for (int i = 0; i < nombreEtage; i++) {
-                    if (type_construction.equals("hazo")) {
-                        hetraetage += (int) (0.3 * 1000 * this.getSurfaceBatie());
-                    } else if (type_construction.equals("biriky")) {
-                        hetraetage += (int) (0.5 * 1000 * this.getSurfaceBatie());
-                    } else if (type_construction.equals("parpin")) {
-                        hetraetage += (int) (0.8 * 1000 * this.getSurfaceBatie());
-                    }
-                }
-                hetra += hetraetage;
-            }
-        } else if (surfaceBatie > 30 && surfaceBatie < 45) {
-            hetra = 1500 * this.getSurfaceBatie();
-            if (nombreEtage > 0) {
-                int hetraetage = 0;
-                for (int i = 0; i < nombreEtage; i++) {
-                    if (type_construction.equals("hazo")) {
-                        hetraetage += (int) (0.3 * 1500 * this.getSurfaceBatie());
-                    } else if (type_construction.equals("biriky")) {
-                        hetraetage += (int) (0.5 * 1500 * this.getSurfaceBatie());
-                    } else if (type_construction.equals("parpin")) {
-                        hetraetage += (int) (0.8 * 1500 * this.getSurfaceBatie());
-                    }
-                }
-                hetra += hetraetage;
-            }
-        } else if (surfaceBatie > 50 && surfaceBatie < 60) {
-            hetra = 1800 * this.getSurfaceBatie();
-            if (nombreEtage > 0) {
-                int hetraetage = 0;
-                for (int i = 0; i < nombreEtage; i++) {
-                    if (type_construction.equals("hazo")) {
-                        hetraetage += (int) (0.3 * 1800 * this.getSurfaceBatie());
-                    } else if (type_construction.equals("biriky")) {
-                        hetraetage += (int) (0.5 * 1800 * this.getSurfaceBatie());
-                    } else if (type_construction.equals("parpin")) {
-                        hetraetage += (int) (0.8 * 1800 * this.getSurfaceBatie());
-                    }
-                }
-                hetra += hetraetage;
-            }
-        } else if (surfaceBatie > 60) {
-            hetra = 2000 * this.getSurfaceBatie();
-            if (nombreEtage > 0) {
-                int hetraetage = 0;
-                for (int i = 0; i < nombreEtage; i++) {
-                    if (type_construction.equals("hazo")) {
-                        hetraetage += (int) (0.3 * 2000 * this.getSurfaceBatie());
-                    } else if (type_construction.equals("biriky")) {
-                        hetraetage += (int) (0.5 * 2000 * this.getSurfaceBatie());
-                    } else if (type_construction.equals("parpin")) {
-                        hetraetage += (int) (0.8 * 2000 * this.getSurfaceBatie());
-                    }
-                }
-                hetra += hetraetage;
-            }
-        }
         return hetra;
     }
 

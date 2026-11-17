@@ -5,11 +5,18 @@ import java.awt.event.ActionListener;
 import java.net.URL;
 import java.util.Vector;
 
+import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
+import com.example.UI.etageDialog;
 
 import com.example.DAO.BatiementDAO;
+import com.example.DAO.CommuneDAO;
+import com.example.DAO.EtageDAO;
+import com.example.DAO.TarifDAO;
 import com.example.Object.Batiment;
+import com.example.Object.Commune;
+import com.example.Utils.CalculHetra;
 import com.example.Utils.Pont;
 
 import javafx.application.Platform;
@@ -25,28 +32,28 @@ public class fenetre extends JFrame {
     private final formulaire form = new formulaire();
 
     private WebEngine moteur;
+    CommuneDAO cd = new CommuneDAO();
 
     private void ajouterMarqueur(Batiment b1) {
-        // mi afficher anle information rehetra     
+        // mi afficher anle information rehetra
         String info = "<b>Lot :</b> " + b1.getLot()
                 + "<br><b>Surface bâtie :</b> " + b1.getSurfaceBatie() + " m²"
                 + "<br><b>Étages :</b> " + b1.getNombreEtage()
                 + "<br><b>Type :</b> " + b1.getType_construction()
+                + "<br><b>Commune :</b> " + cd.getNomCommune(b1.getId_commune())
                 + "<br><b>Hetra :</b> " + b1.getHetra() + " Ar";
-                // lasa entre apostrophe le texte sur java scripe donc \ lasa \\ de ' lasa \' 
+        // lasa entre apostrophe le texte sur java scripe donc \ lasa \\ de ' lasa \'
         info = info.replace("\\", "\\\\").replace("'", "\\'").replace("\n", " ");
-        // micree anle marqueur si manisy anazy eo am carte ary atao sous forme infobulle
+        // micree anle marqueur si manisy anazy eo am carte ary atao sous forme
+        // infobulle
         moteur.executeScript("L.marker([" + b1.getLatitude() + ", " + b1.getLongitude() + "])"
                 + ".addTo(carte).bindTooltip('" + info + "');");
 
     }
 
-   
-    private final Pont pont = new Pont(form,this);
+    private final Pont pont = new Pont(form, this);
 
     public fenetre() {
-
-
 
         // maka anle Carte.html
         setLayout(new java.awt.GridLayout(2, 8, 5, 5));
@@ -62,6 +69,9 @@ public class fenetre extends JFrame {
         setLayout(new BorderLayout());
         add(panneau, BorderLayout.CENTER);
         add(form, BorderLayout.NORTH);
+        JButton voirListe = new JButton("Voir liste");
+        voirListe.addActionListener(e -> new Liste());
+        add(voirListe, BorderLayout.SOUTH);
         setVisible(true);
 
         form.getAnnuler().addActionListener(new ActionListener() {
@@ -80,6 +90,18 @@ public class fenetre extends JFrame {
                 double latitude = Double.parseDouble(form.getLatitude().getText());
                 double longitude = Double.parseDouble(form.getLongitude().getText());
 
+                String nomCommune = (String) form.getCommune().getSelectedItem();
+                int idCommune = new CommuneDAO().getIdCommune(nomCommune);
+
+                // Après "Enregistrer" : saisie de la surface bâtie de chaque étage
+                int[] surfacesEtages = new int[0];
+                if (etage > 0) {
+                    surfacesEtages = new etageDialog(fenetre.this, etage).saisir();
+                    if (surfacesEtages == null) {
+                        return; // annulé : rien n'est enregistré
+                    }
+                }
+
                 Batiment b = new Batiment();
                 b.setLot(lot);
                 b.setNombreEtage(etage);
@@ -87,9 +109,13 @@ public class fenetre extends JFrame {
                 b.setType_construction(type_construction);
                 b.setLatitude(latitude);
                 b.setLongitude(longitude);
+                b.setId_commune(idCommune);
+                b.setHetra(new CalculHetra().calculer(type_construction, surfaceBatie, surfacesEtages));
 
                 BatiementDAO dao = new BatiementDAO();
                 dao.ajouterBatiment(b);
+                new EtageDAO().ajouterEtages(lot, surfacesEtages);
+
                 // ze mikitika web de tsy maintsy execute ao am le thread JAVAFx
                 Platform.runLater(() -> {
                     // miantso anlay fonction ao JS manala anle marqueur
@@ -101,7 +127,6 @@ public class fenetre extends JFrame {
                 form.vider();
             }
         });
-
         // manao anle navigateut ao amle panneau
         Platform.runLater(() -> {
             // micree anle navigateur
@@ -110,7 +135,7 @@ public class fenetre extends JFrame {
             // maka anle 'engine' pour charger le page zany oe carte.html le chemin misy
             // anle izy
             vueWeb.getEngine().load(cheminAdresse);
-            // manohy anle chargement anle page web 
+            // manohy anle chargement anle page web
             moteur.getLoadWorker().stateProperty().addListener((observable, ancien, nouveau) -> {
                 // raha chargé le page
                 if (nouveau == Worker.State.SUCCEEDED) {
@@ -126,7 +151,7 @@ public class fenetre extends JFrame {
                     }
                 }
             });
-            // demarre la chargement de xarte.html 
+            // demarre la chargement de xarte.html
             moteur.load(cheminAdresse);
             // manao anle navigateur ao anaty Scene ao amle swing
             panneau.setScene(new Scene(vueWeb));
