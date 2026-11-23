@@ -2,6 +2,7 @@ package com.example.UI;
 
 import java.awt.BorderLayout;
 import java.awt.event.ActionListener;
+import java.awt.geom.Path2D;
 import java.net.URL;
 import java.util.Vector;
 
@@ -53,15 +54,46 @@ public class fenetre extends JFrame {
 
     }
 
-    private void ajouterQuartier(Quartier q){
-        if(q.getPoints().size() < 3){
+    public static boolean isInPolygon(double latitute, double longitude, Vector points){
+        // path2D classe mi representer chemin dessine en forme traits 
+        Path2D.Double forme =  new Path2D.Double();
+        for (int i = 0; i < points.size(); i++) {
+            double[] point = ((double[])points.get(i));
+            if(i == 0){
+                // mi placer anle point iaingana
+                forme.moveTo(point[0], point[1]);   
+            }else{
+                // mi dessiner anle point
+                forme.lineTo(point[1], point[0]);
+            }
+        }
+            // mirelier anle dernier sy le premier 
+            forme.closePath();
+            boolean isIn = false;
+            isIn = forme.contains(longitude,latitute);
+            // contains : fonction mi teste si les points ao anatinle forme true na false
+        return  isIn;
+    }
+
+    public Quartier findQuartier(double latitude, double longitude, Vector quartier){
+        for (int i = 0; i < quartier.size(); i++) {
+            Quartier q = ((Quartier)quartier.get(i));
+            if(isInPolygon(latitude, longitude, q.getPoints())){
+                return  q;
+            }
+        }
+        return  null;
+    }
+
+    private void ajouterQuartier(Quartier q) {
+        if (q.getPoints().size() < 3) {
             return;
         }
 
         String points = "";
         for (int i = 0; i < q.getPoints().size(); i++) {
-            double[] point = ((double[])q.getPoints().get(i));
-            if(i > 0){
+            double[] point = ((double[]) q.getPoints().get(i));
+            if (i > 0) {
                 points = points + ",";
             }
             points = points + "[" + point[0] + "," + point[1] + "]";

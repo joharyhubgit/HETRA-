@@ -9,11 +9,14 @@ import com.example.Object.Batiment;
 import com.example.Utils.connection;
 
 public class BatiementDAO {
-    public Vector getAllBatiment(){
+
+    public Vector getAllBatiment() {
         Vector batiment = new Vector<>();
         try {
             Connection c = connection.getconnection();
-            String sql = "select lot,longitude,latitude,surfacebatie,nombre_etage,type_construction,hetra,id_commune FROM batiment";
+            String sql = "select b.lot, b.longitude, b.latitude, b.surfacebatie, b.nombre_etage, "
+                    + "t.type as type_construction, b.hetra, b.id_commune "
+                    + "from batiment b join type_batiment t on t.id_type = b.id_type_batiment";
             PreparedStatement ps = c.prepareStatement(sql);
             ResultSet rs = ps.executeQuery();
             while (rs.next()) {
@@ -34,12 +37,14 @@ public class BatiementDAO {
         } catch (Exception e) {
             e.printStackTrace();
         }
-        return  batiment;
+        return batiment;
     }
-        public void ajouterBatiment(Batiment b) {
+
+    public void ajouterBatiment(Batiment b) {
         try {
             Connection c = connection.getconnection();
-            String sql = "INSERT INTO batiment (lot, longitude, latitude, surfacebatie, nombre_etage, hetra, type_construction, id_commune) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+            String sql = "INSERT INTO batiment (lot, longitude, latitude, surfacebatie, nombre_etage, hetra, id_type_batiment, id_commune) "
+                    + "VALUES (?, ?, ?, ?, ?, ?, (SELECT id_type FROM type_batiment WHERE type = ?), ?)";
             PreparedStatement ps = c.prepareStatement(sql);
             ps.setString(1, b.getLot());
             ps.setDouble(2, b.getLongitude());

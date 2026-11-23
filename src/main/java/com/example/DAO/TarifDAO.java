@@ -44,7 +44,7 @@ public class TarifDAO {
         double coeff = 0;
         try {
             Connection c = connection.getconnection();
-            PreparedStatement ps = c.prepareStatement("SELECT coeff_etage FROM type_batiment WHERE type_construction = ?");
+            PreparedStatement ps = c.prepareStatement("SELECT coeff_etage FROM type_batiment WHERE type = ?");
             ps.setString(1, type_construction);
             ResultSet rs = ps.executeQuery();
             if (rs.next()) {

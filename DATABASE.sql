@@ -42,6 +42,7 @@ CREATE TABLE quartier (
     CONSTRAINT pk_quartier PRIMARY KEY (nom, points)
 );
 
+
 ALTER TABLE batiment ADD CONSTRAINT pk_batiment PRIMARY KEY (lot);
 
 CREATE TABLE etage_batiment (
@@ -108,4 +109,121 @@ INSERT INTO quartier VALUES ('Mahamasina', 9, -18.921369, 47.524806);
 INSERT INTO quartier VALUES ('Mahamasina', 10, -18.919907, 47.523948);
 INSERT INTO quartier VALUES ('Mahamasina', 11, -18.917756, 47.523755);
 
+COMMIT;
+
+
+CREATE TABLE classe(
+    id_classe VARCHAR(7),
+    valeur VARCHAR(50)
+);
+
+CREATE TABLE type_batiment(
+    id_type VARCHAR(7),
+    type VARCHAR(50)
+);
+
+CREATE TABLE configClass(
+    id_config_class VARCHAR(7),
+    id_classe VARCHAR(7),
+    id_type_batiment VARCHAR(7),
+    surface_batie_min NUMBER(9,6),
+    surface_batie_max NUMBER(9,6)
+);
+
+select configClass.id_config_class, configClass.id_classe,configClass.id_type_batiment,configClass.surface_batie_min,configClass.surface_batie_max,classe.valeur,type_batiment.type
+from configClass
+join classe
+on classe.id_classe = configClass.id_classe
+join type_batiment
+on type_batiment.id_type = configClass.id_type_batiment;
+
+
+CREATE SEQUENCE seq_type_batiment START WITH 1 INCREMENT BY 1 ;
+CREATE SEQUENCE seq_classe        START WITH 1 INCREMENT BY 1 ;
+CREATE SEQUENCE seq_config_class  START WITH 1 INCREMENT BY 1 ;
+
+INSERT INTO type_batiment (id_type, type) VALUES ('TB' || seq_type_batiment.NEXTVAL, 'Bois');      -- TB1
+INSERT INTO type_batiment (id_type, type) VALUES ('TB' || seq_type_batiment.NEXTVAL, 'Brique');    -- TB2
+INSERT INTO type_batiment (id_type, type) VALUES ('TB' || seq_type_batiment.NEXTVAL, 'Parpaing');  -- TB3
+COMMIT;
+
+-- 1. Ajouter la nouvelle colonne
+ALTER TABLE batiment ADD id_type_batiment VARCHAR2(7);
+
+-- 2. Reprendre les valeurs existantes
+UPDATE batiment SET id_type_batiment = (SELECT id_type FROM type_batiment WHERE type = 'Bois')
+ WHERE type_construction = 'Bois';
+UPDATE batiment SET id_type_batiment = (SELECT id_type FROM type_batiment WHERE type = 'Brique')
+ WHERE type_construction = 'Brique';
+UPDATE batiment SET id_type_batiment = (SELECT id_type FROM type_batiment WHERE type = 'Parpaing')
+ WHERE type_construction IN ('Béton', 'Béton armé', 'Parpaing');
+COMMIT;
+
+-- 3. Contraintes
+ALTER TABLE batiment MODIFY id_type_batiment NOT NULL;
+ALTER TABLE batiment ADD CONSTRAINT fk_batiment_type
+    FOREIGN KEY (id_type_batiment) REFERENCES type_batiment(id_type);
+
+-- 4. Supprimer l'ancienne colonne
+ALTER TABLE batiment DROP COLUMN type_construction;
+
+
+
+
+-- ===== 1. Corriger type_batiment : TB2,TB3,TB4 -> TB1,TB2,TB3 =====
+ALTER TABLE batiment    DISABLE CONSTRAINT fk_batiment_type;
+-- (si le nom diffère : SELECT constraint_name FROM user_constraints WHERE table_name='BATIMENT';)
+
+UPDATE type_batiment SET id_type = 'TB1' WHERE id_type = 'TB2';
+UPDATE type_batiment SET id_type = 'TB2' WHERE id_type = 'TB3';
+UPDATE type_batiment SET id_type = 'TB3' WHERE id_type = 'TB4';
+
+UPDATE batiment SET id_type_batiment = 'TB1' WHERE id_type_batiment = 'TB2';
+UPDATE batiment SET id_type_batiment = 'TB2' WHERE id_type_batiment = 'TB3';
+UPDATE batiment SET id_type_batiment = 'TB3' WHERE id_type_batiment = 'TB4';
+COMMIT;
+
+ALTER TABLE batiment ENABLE CONSTRAINT fk_batiment_type;
+
+ALTER TABLE batiment ENABLE CONSTRAINT fk_batiment_type;
+
+-- Séquence : la prochaine valeur sera TB4
+DROP SEQUENCE seq_type_batiment;
+CREATE SEQUENCE seq_type_batiment START WITH 4 INCREMENT BY 1 NOCACHE;
+COMMIT;
+
+-- ===== 2. Recréer les séquences classe / configClass =====
+DROP SEQUENCE seq_classe;
+DROP SEQUENCE seq_config_class;
+CREATE SEQUENCE seq_classe       START WITH 1 INCREMENT BY 1 NOCACHE;
+CREATE SEQUENCE seq_config_class START WITH 1 INCREMENT BY 1 NOCACHE;
+
+-- ===== 3. Table classe =====
+INSERT INTO classe (id_classe, valeur) VALUES ('C' || seq_classe.NEXTVAL, 'Sahirana');      -- C1
+INSERT INTO classe (id_classe, valeur) VALUES ('C' || seq_classe.NEXTVAL, 'Moyen');      -- C2
+INSERT INTO classe (id_classe, valeur) VALUES ('C' || seq_classe.NEXTVAL, 'Aisée');  -- C3
+
+-- ===== 4. Table configClass =====
+INSERT INTO configClass VALUES ('CC' || seq_config_class.NEXTVAL, 'C1', 'TB1', 0,   30);   
+INSERT INTO configClass VALUES ('CC' || seq_config_class.NEXTVAL, 'C1', 'TB2', 0,   20);   
+INSERT INTO configClass VALUES ('CC' || seq_config_class.NEXTVAL, 'C2', 'TB1', 30,  200);  
+INSERT INTO configClass VALUES ('CC' || seq_config_class.NEXTVAL, 'C2', 'TB2', 20,  150);  
+INSERT INTO configClass VALUES ('CC' || seq_config_class.NEXTVAL, 'C3', 'TB1', 200, NULL); 
+INSERT INTO configClass VALUES ('CC' || seq_config_class.NEXTVAL, 'C3', 'TB2', 150, NULL); 
+INSERT INTO configClass VALUES ('CC' || seq_config_class.NEXTVAL, 'C3', 'TB3', 0,   NULL); 
+COMMIT;
+
+SELECT * FROM type_batiment;
+SELECT * FROM configClass;
+
+
+-- SELECT 
+
+
+
+ALTER TABLE type_batiment ADD coeff_etage NUMBER(5,2);
+
+UPDATE type_batiment SET coeff_etage = 0 WHERE type = 'Bois';      -- remplace 0 par ton coefficient
+UPDATE type_batiment SET coeff_etage = 0 WHERE type = 'Brique';    -- idem
+UPDATE type_batiment SET coeff_etage = 0 WHERE type = 'Parpaing';  -- idem
 COMMIT;
